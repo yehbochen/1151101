@@ -1,0 +1,176 @@
+
+      {
+        id: `auth`, path: `/api/v1/auth`, name: `認證與 Token 管理`, portals: [`member`, `staff`, `admin`], version: `V1.1`,
+        summary: `統一處理三端使用者登入、密碼雜湊驗證、JWT 簽發、Refresh Token 輪替與登出黑名單失效機制。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/auth/login`, desc: `帳號密碼登入並簽發短效 JWT`, auth: `公開 / 限流`, tx: `否`, idem: `否`, audit: `寫入 LOGIN_ATTEMPT` },
+          { method: `POST`, url: `/api/v1/auth/refresh`, desc: `換發存取憑證並檢查帳號鎖定狀態`, auth: `Refresh Token`, tx: `否`, idem: `否`, audit: `異常時寫入` },
+          { method: `POST`, url: `/api/v1/auth/logout`, desc: `撤銷現行 Token 並清除工作階段`, auth: `Bearer JWT`, tx: `是`, idem: `否`, audit: `寫入 LOGOUT` }
+        ],
+        sample: `// POST /api/v1/auth/login Response (200 OK)\n{\n  "access_token": "eyJhbGciOi...",\n  "token_type": "bearer",\n  "portal_scope": "staff",\n  "branch_id": 102,\n  "biometric_blue_badge": true\n}`
+      },
+      {
+        id: `members`, path: `/api/v1/members`, name: `會員主檔與隱私設定`, portals: [`member`, `staff`, `admin`], version: `V1.1`,
+        summary: `單一會員主檔入口；會員端僅能讀寫本人資料，員工端依派工關聯取得去識別化必要接待資訊。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/members/me`, desc: `取得登入會員本人資料與藍勾勾狀態`, auth: `Member JWT`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `PATCH`, url: `/api/v1/members/me/privacy`, desc: `更新避拍不入鏡及個人隱私偏好`, auth: `Member JWT`, tx: `是`, idem: `否`, audit: `寫入 PRIVACY_UPDATE` },
+          { method: `GET`, url: `/api/v1/members/{member_id}`, desc: `管理端依授權與分館範圍查閱會員`, auth: `Admin RBAC`, tx: `否`, idem: `否`, audit: `寫入 PII_ACCESS` }
+        ],
+        sample: `// PATCH /api/v1/members/me/privacy Request\n{\n  "avoid_livestream_camera": true,\n  "marketing_sms_opt_in": false\n}`
+      },
+      {
+        id: `membership-tiers`, path: `/api/v1/membership-tiers`, name: `會員等級與異動歷史`, portals: [`member`, `admin`], version: `V1.1`,
+        summary: `提供會員查詢等級權益規範與本人歷史升降等明細，並供總部管理端維護等級定義。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/membership-tiers`, desc: `列出現行有效會員等級與禮遇`, auth: `Member / Admin`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `GET`, url: `/api/v1/membership-tiers/history`, desc: `查詢會員等級異動紀錄`, auth: `Self / Admin RBAC`, tx: `否`, idem: `否`, audit: `否` }
+        ],
+        sample: `// GET /api/v1/membership-tiers/history Response\n{\n  "member_id": 8841,\n  "records": [\n    { "old_tier": "GOLD", "new_tier": "BLACK_VIP", "reason": "年度累積消費達標", "changed_at": "2026-12-01T14:20:00+08:00" }\n  ]\n}`
+      },
+      {
+        id: `staff`, path: `/api/v1/staff`, name: `15 類職務員工與公開專頁`, portals: [`member`, `staff`, `admin`], version: `V1.1`,
+        summary: `管理 15 類職務員工主檔、可服務時段、服務界線及接單意願，並輸出會員端公開專頁視圖。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/staff/public-profiles`, desc: `會員端瀏覽可預約服務人員與服務界線`, auth: `Member / Public`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `PATCH`, url: `/api/v1/staff/me/availability`, desc: `員工更新可接單意願與專頁介紹`, auth: `Staff JWT`, tx: `是`, idem: `否`, audit: `寫入 STAFF_UPDATE` },
+          { method: `POST`, url: `/api/v1/staff`, desc: `人資主管建立新進員工主檔與職務分類`, auth: `HR Admin RBAC`, tx: `是`, idem: `是`, audit: `寫入 STAFF_CREATE` }
+        ],
+        sample: `// GET /api/v1/staff/public-profiles?role_category=dealer\n{\n  "items": [{ "staff_id": 204, "role_category": "荷官", "unit_min": 45, "skills": ["德州撲克合規計分", "雙語主持"], "service_boundary": "僅限場內合規桌次計分與娛樂引導" }]\n}`
+      },
+      {
+        id: `skills`, path: `/api/v1/skills`, name: `技能字典與證照效期`, portals: [`staff`, `admin`], version: `V1.1`,
+        summary: `維護專業技能分類字典與員工證照有效期限，供派工引擎篩選合格候選人池。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/skills`, desc: `取得全會所技能分類清單`, auth: `Staff / Admin`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `POST`, url: `/api/v1/skills/staff-certifications`, desc: `登錄或展延員工技能資格證照`, auth: `HR/Ops Admin`, tx: `是`, idem: `是`, audit: `寫入 SKILL_VERIFY` }
+        ],
+        sample: `// POST /api/v1/skills/staff-certifications Request\n{\n  "staff_id": 318,\n  "skill_code": "SOMMELIER_L2",\n  "expires_at": "2028-06-30"\n}`
+      },
+      {
+        id: `shifts`, path: `/api/v1/shifts`, name: `排班出勤與勞基法合規`, portals: [`staff`, `admin`], version: `V1.1`,
+        summary: `管理班表與打卡紀錄；寫入班表前強制執行《勞動基準法》第 32、34、35、49 條自動檢核。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/shifts/my`, desc: `員工查詢個人班表與休息提醒`, auth: `Staff JWT`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `POST`, url: `/api/v1/shifts`, desc: `排班建立（強制通過勞基法四條護欄）`, auth: `Ops/HR Admin`, tx: `是`, idem: `是`, audit: `寫入 SHIFT_CREATE` },
+          { method: `POST`, url: `/api/v1/shifts/{shift_id}/clock`, desc: `上下班打卡與休息起訖紀錄`, auth: `Staff JWT`, tx: `是`, idem: `是`, audit: `寫入 ATTENDANCE_LOG` }
+        ],
+        sample: `// 422 Unprocessable Entity (勞基法第 34 條攔截範例)\n{\n  "error_code": "LSA_ART34_REST_VIOLATION",\n  "message": "距上一班結束僅 9.5 小時，未達法定至少 11 小時換班休息間隔"\n}`
+      },
+      {
+        id: `rooms`, path: `/api/v1/rooms`, name: `包廂與 2D 場地狀態`, portals: [`member`, `staff`, `admin`], version: `V1.1`,
+        summary: `管理包廂、賭桌、吧檯、舞台與直播間可用時段及 2D 場地即時占用狀態。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/rooms/floorplan`, desc: `取得分館 2D 場地清單與即時占用狀態`, auth: `Staff / Admin`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `PATCH`, url: `/api/v1/rooms/{room_id}/status`, desc: `清潔員或管理員更新翻台清消狀態`, auth: `Staff / Admin`, tx: `是`, idem: `否`, audit: `寫入 ROOM_STATE` }
+        ],
+        sample: `// GET /api/v1/rooms/floorplan?branch_id=101\n{\n  "rooms": [{ "room_id": 12, "name": "VIP-A01", "room_type": "vip_suite", "billing_unit_min": 15, "status": "occupied" }]\n}`
+      },
+      {
+        id: `bookings`, path: `/api/v1/bookings`, name: `預約衝突鎖定與輪值派工`, portals: [`member`, `staff`, `admin`], version: `V1.1`,
+        summary: `處理包廂與人員預約；透過資料庫交易防止雙重分配，並整合公平輪值與人工調整稽核。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/bookings`, desc: `建立預約並鎖定場地與人員時段`, auth: `Member / Admin`, tx: `是 (SERIALIZABLE/Lock)`, idem: `是`, audit: `寫入 BOOKING_CREATE` },
+          { method: `POST`, url: `/api/v1/bookings/{id}/assign`, desc: `依輪值順位或核准調度指派服務人員`, auth: `Ops Admin`, tx: `是`, idem: `是`, audit: `寫入 ASSIGN_OVERRIDE` }
+        ],
+        sample: `// POST /api/v1/bookings Request Header: Idempotency-Key: bk-99281a\n{\n  "branch_id": 101,\n  "room_id": 12,\n  "start_at": "2026-12-08T20:00:00+08:00",\n  "units": 4\n}`
+      },
+      {
+        id: `services`, path: `/api/v1/services`, name: `計節狀態機與服務執行`, portals: [`staff`, `admin`], version: `V1.1`,
+        summary: `控制 15 類職務實際開單計節（15/30/45 分/節），並即時觸發勞基法第 35 條強制休息鎖定。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/services/start`, desc: `員工開始服務計節並切換量化狀態機`, auth: `Staff JWT`, tx: `是`, idem: `是`, audit: `寫入 SERVICE_START` },
+          { method: `POST`, url: `/api/v1/services/{record_id}/finish`, desc: `結束服務、計算節數並寫入訂單明細`, auth: `Staff JWT`, tx: `是`, idem: `是`, audit: `寫入 SERVICE_FINISH` }
+        ],
+        sample: `// POST /api/v1/services/start Response\n{\n  "record_id": 5502,\n  "role_category": "荷官",\n  "unit_minutes": 45,\n  "state": "IN_SERVICE",\n  "next_mandatory_break_at": "2026-12-08T23:45:00+08:00"\n}`
+      },
+      {
+        id: `orders`, path: `/api/v1/orders`, name: `統一訂單主檔與明細`, portals: [`member`, `admin`], version: `V1.1`,
+        summary: `彙整實體包廂計節、餐飲侍酒、直播門票與帶貨商品為單一訂單，由後端核對單價與小計。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/orders`, desc: `會員查本人訂單 / 管理端依分館篩選`, auth: `Member / Admin`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `POST`, url: `/api/v1/orders`, desc: `建立待結帳訂單並揭露所有費用明細`, auth: `Member / Ops`, tx: `是`, idem: `是`, audit: `寫入 ORDER_CREATE` }
+        ],
+        sample: `// GET /api/v1/orders/ORD-20261208-091\n{\n  "order_no": "ORD-20261208-091",\n  "channel_type": "physical_club",\n  "gross_amount": 18000,\n  "status": "paid"\n}`
+      },
+      {
+        id: `payments`, path: `/api/v1/payments`, name: `金流付款與反向退款交易`, portals: [`member`, `admin`], version: `V1.1`,
+        summary: `驗證第三方金流 Webhook 簽章與金額；退款以新增負向紀錄處理，保留完整交易關聯鏈。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/payments/checkout`, desc: `發起付款並強制綁定冪等鍵防重覆扣款`, auth: `Member JWT`, tx: `是`, idem: `是`, audit: `寫入 PAYMENT_INIT` },
+          { method: `POST`, url: `/api/v1/payments/{id}/refund`, desc: `管理端核准建立反向退款紀錄（須生物辨識）`, auth: `Finance Approver`, tx: `是`, idem: `是`, audit: `寫入 REFUND_CREATED` }
+        ],
+        sample: `// POST /api/v1/payments/4410/refund Request\n{\n  "refund_amount": 3000,\n  "reason": "包廂空調異常補償退費",\n  "biometric_token": "fido2-signed-assertion"\n}`
+      },
+      {
+        id: `tips`, path: `/api/v1/tips`, name: `自願小費獨立帳務`, portals: [`member`, `staff`, `admin`], version: `V1.1`,
+        summary: `處理指定員工之自願小費，付款前強制揭露金額、收受員工與支付手續費，獨立於公司營收之外。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/tips`, desc: `會員給予指定服務人員自願小費`, auth: `Member JWT`, tx: `是`, idem: `是`, audit: `寫入 TIP_GRANTED` },
+          { method: `GET`, url: `/api/v1/tips/my-earnings`, desc: `員工查詢個人經核准之自願小費明細`, auth: `Staff JWT`, tx: `否`, idem: `否`, audit: `否` }
+        ],
+        sample: `// POST /api/v1/tips Pre-disclosure Check\n{\n  "staff_id": 204,\n  "gross_tip": 1000,\n  "gateway_fee": 25,\n  "company_cut": 0,\n  "disclosure_confirmed": true\n}`
+      },
+      {
+        id: `roles`, path: `/api/v1/roles`, name: `職能角色與十級架構對照`, portals: [`admin`], version: `V1.1`,
+        summary: `管理財務、人事、營運、稽核、資安等職能角色，並與十級組織職級解耦維護。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/roles`, desc: `列出所有職能角色與分館綁定數`, auth: `Security Admin`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `PUT`, url: `/api/v1/roles/assign-user`, desc: `指派使用者角色與 branch_scope_id`, auth: `Security Admin`, tx: `是`, idem: `是`, audit: `寫入 ROLE_ASSIGNED` }
+        ],
+        sample: `// PUT /api/v1/roles/assign-user Request\n{\n  "user_id": 77,\n  "role_code": "FINANCE_AUDITOR",\n  "branch_scope_id": 101\n}`
+      },
+      {
+        id: `permissions`, path: `/api/v1/permissions`, name: `RBAC 權限與分館範圍檢查`, portals: [`admin`], version: `V1.1`,
+        summary: `定義資源與操作矩陣，供後端每次請求進行即時權限核驗，取代前端按鈕隱藏。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/permissions/matrix`, desc: `取得角色與資源權限矩陣`, auth: `Security Admin`, tx: `否`, idem: `否`, audit: `否` },
+          { method: `PATCH`, url: `/api/v1/permissions/matrix`, desc: `調整角色權限（需雙人覆核）`, auth: `Super Admin`, tx: `是`, idem: `是`, audit: `寫入 PERM_CHANGED` }
+        ],
+        sample: `// GET /api/v1/permissions/matrix?role_code=FINANCE_AUDITOR\n{\n  "permissions": ["orders:read:branch", "payments:read:branch", "settlements:approve:branch"]\n}`
+      },
+      {
+        id: `reports`, path: `/api/v1/reports`, name: `動態營運彙整報表`, portals: [`staff`, `admin`], version: `V1.1`,
+        summary: `由交易與服務主檔即時彙整產生營運報表（不建立重複交易表），依角色輸出分館營收與輪值公平性。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/reports/operations-summary`, desc: `分館營收、翻台率與輪值公平性指標`, auth: `Ops / Finance Admin`, tx: `否`, idem: `否`, audit: `寫入 REPORT_EXPORT` },
+          { method: `GET`, url: `/api/v1/reports/staff-performance`, desc: `員工查詢個人工作量與績效統計`, auth: `Staff JWT`, tx: `否`, idem: `否`, audit: `否` }
+        ],
+        sample: `// GET /api/v1/reports/operations-summary?branch_id=101\n{\n  "room_utilization_rate": 0.84,\n  "lsa_compliance_rate": 1.0,\n  "chargeback_reserve_balance": 148500\n}`
+      },
+      {
+        id: `audit-logs`, path: `/api/v1/audit-logs`, name: `不可變稽核軌跡查詢`, portals: [`admin`], version: `V1.1`,
+        summary: `提供資安與稽核人員依時間、使用者、分館與動作代碼追蹤系統重要操作與異動前後快照。`,
+        endpoints: [
+          { method: `GET`, url: `/api/v1/audit-logs`, desc: `條件篩選不可變稽核日誌`, auth: `Auditor / SecAdmin`, tx: `否`, idem: `否`, audit: `記錄查詢行為` }
+        ],
+        sample: `// GET /api/v1/audit-logs?action_code=BIOMETRIC_LOCK_3X\n{\n  "items": [{ "audit_id": 90412, "actor_user_id": 412, "action_code": "BIOMETRIC_LOCK_3X", "created_at": "2026-12-08T22:14:03+08:00" }]\n}`
+      },
+      {
+        id: `vip-escorts`, path: `/api/v1/vip-escorts`, name: `VIP 出場 GPS 3分/15分監控`, portals: [`staff`, `admin`], version: `V1.5`,
+        summary: `V1.5 新增：管控 VIP 特殊出場陪護任務；每 3 分鐘接收 App 加密 GPS 心跳，逾 15 分鐘無回傳即觸發紅色警報。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/vip-escorts/heartbeat`, desc: `每 180 秒回傳加密 GPS 座標與狀態`, auth: `Staff JWT (專屬安保/陪護)`, tx: `是`, idem: `否`, audit: `寫入 GPS_PING` },
+          { method: `GET`, url: `/api/v1/vip-escorts/alerts`, desc: `管理端檢視逾 15 分鐘斷訊或異常警報清單`, auth: `Ops / Security Admin`, tx: `否`, idem: `否`, audit: `否` }
+        ],
+        sample: `// POST /api/v1/vip-escorts/heartbeat Request\n{\n  "record_id": 5509,\n  "lat": 25.033964,\n  "lng": 121.564468,\n  "battery_pct": 82\n}`
+      },
+      {
+        id: `settlements`, path: `/api/v1/settlements`, name: `四方拆帳、70/30分潤與5%準備金`, portals: [`staff`, `admin`], version: `V1.5`,
+        summary: `V1.5 新增：執行實體四方拆帳與直播三大收益 70/30 混合股東分潤，並自動化提撥及期滿解凍 5% 爭議退刷準備金。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/settlements/compute`, desc: `依交易通道計算 5% 準備金與各方拆帳金額`, auth: `Finance System / Admin`, tx: `是`, idem: `是`, audit: `寫入 SPLIT_COMPUTED` },
+          { method: `POST`, url: `/api/v1/settlements/reserves/release`, desc: `執行 T+45 期滿無爭議準備金批次解凍`, auth: `Finance Approver + 生物辨識`, tx: `是`, idem: `是`, audit: `寫入 RESERVE_RELEASED` }
+        ],
+        sample: `// POST /api/v1/settlements/compute Response\n{\n  "split_model": "live_70_30_hybrid",\n  "reserve_5pct_amount": 50000,\n  "ops_70_pool": 595000,\n  "hybrid_shareholder_30_pool": 255000\n}`
+      },
+      {
+        id: `biometrics`, path: `/api/v1/biometrics`, name: `藍勾勾辨識與 3次失敗推播`, portals: [`member`, `staff`, `admin`], version: `V1.5`,
+        summary: `V1.5 新增：驗證 FIDO2 / 人臉指紋藍勾勾實名簽章；累計第 3 次失敗即鎖定帳號並對接 SMS 與 LINE 主管即時通知。`,
+        endpoints: [
+          { method: `POST`, url: `/api/v1/biometrics/verify`, desc: `提交生物辨識 Assertion 并累計失敗次數`, auth: `Authenticated User`, tx: `是`, idem: `否`, audit: `寫入 BIO_VERIFY` },
+          { method: `POST`, url: `/api/v1/biometrics/unlock`, desc: `主管現場/管理端覆核後解除 3 次失敗鎖定`, auth: `Branch Manager + 生物辨識`, tx: `是`, idem: `是`, audit: `寫入 BIO_UNLOCK` }
+        ],
+        sample: `// 423 Locked (第 3 次失敗回應範例)\n{\n  "error_code": "BIOMETRIC_LOCKED_3X",\n  "account_locked": true,\n  "notifications_dispatched": ["SMS_GATEWAY", "LINE_MESSAGING_API"],\n  "notified_role": "分館值班主管"\n}`
+      }
+    

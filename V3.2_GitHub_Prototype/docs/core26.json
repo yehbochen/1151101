@@ -1,0 +1,1658 @@
+[
+  {
+    "table": "branches",
+    "label": "分館主檔",
+    "pk": "branch_id",
+    "fks": [],
+    "columns": [
+      "branch_id (UUID/INT, PK, NOT NULL)",
+      "branch_code (VARCHAR(20), UNIQUE, NOT NULL)",
+      "name (VARCHAR(100), NOT NULL)",
+      "timezone (VARCHAR(40), DEFAULT 'Asia/Taipei')",
+      "status (ENUM: active/inactive, NOT NULL)",
+      "created_at / updated_at (TIMESTAMP)"
+    ],
+    "rule": "不可隨意物理刪除；停用分館時須先結清未完成預約與準備金帳務。",
+    "mapping": [
+      {
+        "source": "branch_id (UUID/INT, PK, NOT NULL)",
+        "target": "branches.branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_code (VARCHAR(20), UNIQUE, NOT NULL)",
+        "target": "branches.branch_code",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "name (VARCHAR(100), NOT NULL)",
+        "target": "branches.name",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "timezone (VARCHAR(40), DEFAULT 'Asia/Taipei')",
+        "target": "branches.timezone",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: active/inactive, NOT NULL)",
+        "target": "branches.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "created_at / updated_at (TIMESTAMP)",
+        "target": "branches.created_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "created_at / updated_at (TIMESTAMP)",
+        "target": "branches.updated_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "rooms",
+    "label": "包廂與場地主檔",
+    "pk": "room_id",
+    "fks": [
+      "branches"
+    ],
+    "columns": [
+      "room_id (INT, PK, NOT NULL)",
+      "branch_id (INT, FK -> branches, NOT NULL)",
+      "room_type (ENUM: vip_suite/table/bar/stage/livestream)",
+      "capacity (INT, NOT NULL)",
+      "billing_unit_min (INT, DEFAULT 15)",
+      "status (ENUM: available/occupied/cleaning/maintenance)"
+    ],
+    "rule": "包廂支援 15 分鐘一節計費；轉場清消狀態期間禁止重複預約。",
+    "mapping": [
+      {
+        "source": "room_id (INT, PK, NOT NULL)",
+        "target": "rooms.room_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches, NOT NULL)",
+        "target": "rooms.branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "room_type (ENUM: vip_suite/table/bar/stage/livestream)",
+        "target": "rooms.room_type",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "capacity (INT, NOT NULL)",
+        "target": "rooms.capacity",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "billing_unit_min (INT, DEFAULT 15)",
+        "target": "rooms.billing_unit_min",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: available/occupied/cleaning/maintenance)",
+        "target": "rooms.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "name": "TEXT NOT NULL DEFAULT ''",
+      "version": "INTEGER NOT NULL DEFAULT 1"
+    }
+  },
+  {
+    "table": "membership_tiers",
+    "label": "會員等級定義",
+    "pk": "tier_id",
+    "fks": [],
+    "columns": [
+      "tier_id (INT, PK, NOT NULL)",
+      "tier_code (VARCHAR(30), UNIQUE)",
+      "tier_name (VARCHAR(60), NOT NULL)",
+      "min_spend_threshold (DECIMAL(12,2))",
+      "privileges_json (JSON)",
+      "status (ENUM: active/retired)"
+    ],
+    "rule": "權益異動須經管理端核准，不得由前端參數覆寫折扣率。",
+    "mapping": [
+      {
+        "source": "tier_id (INT, PK, NOT NULL)",
+        "target": "membership_tiers.tier_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "tier_code (VARCHAR(30), UNIQUE)",
+        "target": "membership_tiers.tier_code",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "tier_name (VARCHAR(60), NOT NULL)",
+        "target": "membership_tiers.tier_name",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "min_spend_threshold (DECIMAL(12,2))",
+        "target": "membership_tiers.min_spend_threshold",
+        "type": "INTEGER",
+        "decision": "保留但允許 NULL；未核准舊政策／公司直接支持不適用"
+      },
+      {
+        "source": "privileges_json (JSON)",
+        "target": "membership_tiers.privileges_json",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: active/retired)",
+        "target": "membership_tiers.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "advance_days": "INTEGER NOT NULL DEFAULT 7",
+      "reschedule_limit": "INTEGER NOT NULL DEFAULT 1"
+    }
+  },
+  {
+    "table": "members",
+    "label": "會員主檔",
+    "pk": "member_id",
+    "fks": [
+      "users",
+      "membership_tiers",
+      "branches"
+    ],
+    "columns": [
+      "member_id (INT, PK, NOT NULL)",
+      "user_id (INT, FK -> users, UNIQUE, NOT NULL)",
+      "home_branch_id (INT, FK -> branches)",
+      "tier_id (INT, FK -> membership_tiers, NOT NULL)",
+      "kyc_blue_badge (BOOLEAN, DEFAULT FALSE)",
+      "privacy_consent_at (TIMESTAMP)",
+      "status (ENUM: active/suspended/closed)"
+    ],
+    "rule": "會員端僅能查閱本人資料；員工端僅於派工授權範圍內檢視必要稱謂與禁忌備註。",
+    "mapping": [
+      {
+        "source": "member_id (INT, PK, NOT NULL)",
+        "target": "members.member_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "user_id (INT, FK -> users, UNIQUE, NOT NULL)",
+        "target": "members.user_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "home_branch_id (INT, FK -> branches)",
+        "target": "members.home_branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "tier_id (INT, FK -> membership_tiers, NOT NULL)",
+        "target": "members.tier_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "kyc_blue_badge (BOOLEAN, DEFAULT FALSE)",
+        "target": "members.kyc_blue_badge",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "privacy_consent_at (TIMESTAMP)",
+        "target": "members.privacy_consent_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: active/suspended/closed)",
+        "target": "members.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "display_name": "TEXT NOT NULL DEFAULT ''",
+      "leaderboard_opt_in": "INTEGER NOT NULL DEFAULT 0"
+    }
+  },
+  {
+    "table": "membership_history",
+    "label": "會員等級異動史",
+    "pk": "history_id",
+    "fks": [
+      "members",
+      "membership_tiers"
+    ],
+    "columns": [
+      "history_id (INT, PK, NOT NULL)",
+      "member_id (INT, FK -> members, NOT NULL)",
+      "old_tier_id (INT, FK -> membership_tiers)",
+      "new_tier_id (INT, FK -> membership_tiers, NOT NULL)",
+      "change_reason (VARCHAR(200))",
+      "changed_at (TIMESTAMP, NOT NULL)"
+    ],
+    "rule": "唯讀追加（Append-only），嚴禁修改或刪除歷史異動紀錄。",
+    "mapping": [
+      {
+        "source": "history_id (INT, PK, NOT NULL)",
+        "target": "membership_history.history_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "member_id (INT, FK -> members, NOT NULL)",
+        "target": "membership_history.member_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "old_tier_id (INT, FK -> membership_tiers)",
+        "target": "membership_history.old_tier_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "new_tier_id (INT, FK -> membership_tiers, NOT NULL)",
+        "target": "membership_history.new_tier_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "change_reason (VARCHAR(200))",
+        "target": "membership_history.change_reason",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "changed_at (TIMESTAMP, NOT NULL)",
+        "target": "membership_history.changed_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "staff",
+    "label": "員工主檔 (15類職務)",
+    "pk": "staff_id",
+    "fks": [
+      "users",
+      "branches"
+    ],
+    "columns": [
+      "staff_id (INT, PK, NOT NULL)",
+      "user_id (INT, FK -> users, UNIQUE, NOT NULL)",
+      "branch_id (INT, FK -> branches, NOT NULL)",
+      "role_category (ENUM: 15類職務代碼, NOT NULL)",
+      "org_rank_level (INT 1..10, NOT NULL)",
+      "biometric_blue_badge (BOOLEAN, DEFAULT FALSE)",
+      "service_boundary_note (TEXT)",
+      "status (ENUM: active/on_leave/resigned)"
+    ],
+    "rule": "職級(1-10)僅作組織架構參考，不直接等同資料庫權限；嚴禁以外貌或人氣作為唯一派單標準。",
+    "mapping": [
+      {
+        "source": "staff_id (INT, PK, NOT NULL)",
+        "target": "staff.staff_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "user_id (INT, FK -> users, UNIQUE, NOT NULL)",
+        "target": "staff.user_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches, NOT NULL)",
+        "target": "staff.branch_id",
+        "type": "INTEGER",
+        "decision": "保留所屬分館；目前分館 current_branch_id"
+      },
+      {
+        "source": "role_category (ENUM: 15類職務代碼, NOT NULL)",
+        "target": "staff.role_category",
+        "type": "TEXT",
+        "decision": "保留主要職務代碼；多職務改 staff_jobs"
+      },
+      {
+        "source": "org_rank_level (INT 1..10, NOT NULL)",
+        "target": "staff.org_rank_level",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "biometric_blue_badge (BOOLEAN, DEFAULT FALSE)",
+        "target": "staff.biometric_blue_badge",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "service_boundary_note (TEXT)",
+        "target": "staff.service_boundary_note",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: active/on_leave/resigned)",
+        "target": "staff.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "display_name": "TEXT NOT NULL DEFAULT ''",
+      "current_branch_id": "INTEGER REFERENCES branches(branch_id)",
+      "availability": "TEXT NOT NULL DEFAULT 'available'",
+      "demo_hourly_minor": "INTEGER NOT NULL DEFAULT 35000"
+    }
+  },
+  {
+    "table": "skills",
+    "label": "技能字典表",
+    "pk": "skill_id",
+    "fks": [],
+    "columns": [
+      "skill_id (INT, PK, NOT NULL)",
+      "skill_code (VARCHAR(40), UNIQUE)",
+      "category (VARCHAR(50), NOT NULL)",
+      "requires_cert (BOOLEAN, DEFAULT FALSE)",
+      "status (ENUM: active/deprecated)"
+    ],
+    "rule": "由管理端統一維護技能字典，確保輪值候選人池篩選口徑一致。",
+    "mapping": [
+      {
+        "source": "skill_id (INT, PK, NOT NULL)",
+        "target": "skills.skill_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "skill_code (VARCHAR(40), UNIQUE)",
+        "target": "skills.skill_code",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "category (VARCHAR(50), NOT NULL)",
+        "target": "skills.category",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "requires_cert (BOOLEAN, DEFAULT FALSE)",
+        "target": "skills.requires_cert",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: active/deprecated)",
+        "target": "skills.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "staff_skills",
+    "label": "員工技能與證照關聯",
+    "pk": "staff_skill_id",
+    "fks": [
+      "staff",
+      "skills"
+    ],
+    "columns": [
+      "staff_skill_id (INT, PK, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "skill_id (INT, FK -> skills, NOT NULL)",
+      "cert_number (VARCHAR(80))",
+      "expires_at (DATE)",
+      "verified_status (ENUM: valid/expired/pending)"
+    ],
+    "rule": "證照逾期時系統自動將 verified_status 標為 expired 並排除派工候選池。",
+    "mapping": [
+      {
+        "source": "staff_skill_id (INT, PK, NOT NULL)",
+        "target": "staff_skills.staff_skill_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "staff_skills.staff_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "skill_id (INT, FK -> skills, NOT NULL)",
+        "target": "staff_skills.skill_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "cert_number (VARCHAR(80))",
+        "target": "staff_skills.cert_number",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "expires_at (DATE)",
+        "target": "staff_skills.expires_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "verified_status (ENUM: valid/expired/pending)",
+        "target": "staff_skills.verified_status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "staff_state_transitions",
+    "label": "15類職務量化狀態機",
+    "pk": "transition_id",
+    "fks": [
+      "staff",
+      "service_records"
+    ],
+    "columns": [
+      "transition_id (BIGINT, PK, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "from_state (VARCHAR(30))",
+      "to_state (ENUM: IDLE/ASSIGNED/IN_SERVICE/COOLDOWN/BREAK_ART35/OFF_SHIFT)",
+      "unit_minutes (INT: 15/30/45/0)",
+      "lsa_check_snapshot (JSON, NOT NULL)",
+      "transitioned_at (TIMESTAMP, NOT NULL)"
+    ],
+    "rule": "連續工時滿 240 分鐘強制轉入 BREAK_ART35 (30分鐘)，未滿期無法轉回 ASSIGNED。",
+    "mapping": [
+      {
+        "source": "transition_id (BIGINT, PK, NOT NULL)",
+        "target": "staff_state_transitions.transition_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "staff_state_transitions.staff_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "from_state (VARCHAR(30))",
+        "target": "staff_state_transitions.from_state",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "to_state (ENUM: IDLE/ASSIGNED/IN_SERVICE/COOLDOWN/BREAK_ART35/OFF_SHIFT)",
+        "target": "staff_state_transitions.to_state",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "unit_minutes (INT: 15/30/45/0)",
+        "target": "staff_state_transitions.unit_minutes",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "lsa_check_snapshot (JSON, NOT NULL)",
+        "target": "staff_state_transitions.lsa_check_snapshot",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "transitioned_at (TIMESTAMP, NOT NULL)",
+        "target": "staff_state_transitions.transitioned_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "service_record_id": "INTEGER REFERENCES service_records(record_id)"
+    }
+  },
+  {
+    "table": "users",
+    "label": "系統登入帳號主檔",
+    "pk": "user_id",
+    "fks": [],
+    "columns": [
+      "user_id (INT, PK, NOT NULL)",
+      "username (VARCHAR(80), UNIQUE, NOT NULL)",
+      "password_hash (VARCHAR(255), NOT NULL)",
+      "phone_e164 (VARCHAR(20))",
+      "line_user_id (VARCHAR(64))",
+      "is_locked (BOOLEAN, DEFAULT FALSE)",
+      "last_login_at (TIMESTAMP)"
+    ],
+    "rule": "登入帳號與員工/會員業務資料分離；生物辨識 3 次失敗即設定 is_locked = TRUE。",
+    "mapping": [
+      {
+        "source": "user_id (INT, PK, NOT NULL)",
+        "target": "users.user_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "username (VARCHAR(80), UNIQUE, NOT NULL)",
+        "target": "users.username",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "password_hash (VARCHAR(255), NOT NULL)",
+        "target": "users.password_hash",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "phone_e164 (VARCHAR(20))",
+        "target": "users.phone_e164",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "line_user_id (VARCHAR(64))",
+        "target": "users.line_user_id",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "is_locked (BOOLEAN, DEFAULT FALSE)",
+        "target": "users.is_locked",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "last_login_at (TIMESTAMP)",
+        "target": "users.last_login_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "roles",
+    "label": "RBAC 職能角色表",
+    "pk": "role_id",
+    "fks": [],
+    "columns": [
+      "role_id (INT, PK, NOT NULL)",
+      "role_code (VARCHAR(40), UNIQUE, NOT NULL)",
+      "role_name (VARCHAR(80), NOT NULL)",
+      "description (TEXT)"
+    ],
+    "rule": "依最小權限原則設計，嚴禁將十級職稱硬編碼於前端或 API 條件判斷。",
+    "mapping": [
+      {
+        "source": "role_id (INT, PK, NOT NULL)",
+        "target": "roles.role_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "role_code (VARCHAR(40), UNIQUE, NOT NULL)",
+        "target": "roles.role_code",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "role_name (VARCHAR(80), NOT NULL)",
+        "target": "roles.role_name",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "description (TEXT)",
+        "target": "roles.description",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "permissions",
+    "label": "RBAC 功能權限字典",
+    "pk": "perm_id",
+    "fks": [],
+    "columns": [
+      "perm_id (INT, PK, NOT NULL)",
+      "resource (VARCHAR(60), NOT NULL)",
+      "action (ENUM: read/create/update/disable/approve)",
+      "scope_policy (ENUM: self/branch/region/global)"
+    ],
+    "rule": "財務操作（建單）與核准（退款/結算）須拆分不同權限，落實職能分工。",
+    "mapping": [
+      {
+        "source": "perm_id (INT, PK, NOT NULL)",
+        "target": "permissions.perm_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "resource (VARCHAR(60), NOT NULL)",
+        "target": "permissions.resource",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "action (ENUM: read/create/update/disable/approve)",
+        "target": "permissions.action",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "scope_policy (ENUM: self/branch/region/global)",
+        "target": "permissions.scope_policy",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "user_roles",
+    "label": "帳號角色與分館授權",
+    "pk": "user_role_id",
+    "fks": [
+      "users",
+      "roles",
+      "branches"
+    ],
+    "columns": [
+      "user_role_id (INT, PK, NOT NULL)",
+      "user_id (INT, FK -> users, NOT NULL)",
+      "role_id (INT, FK -> roles, NOT NULL)",
+      "branch_scope_id (INT, FK -> branches, NULL=全區)"
+    ],
+    "rule": "每次 API 請求皆由 FastAPI Dependency 即時驗證角色與 branch_scope_id。",
+    "mapping": [
+      {
+        "source": "user_role_id (INT, PK, NOT NULL)",
+        "target": "user_roles.user_role_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "user_id (INT, FK -> users, NOT NULL)",
+        "target": "user_roles.user_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "role_id (INT, FK -> roles, NOT NULL)",
+        "target": "user_roles.role_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_scope_id (INT, FK -> branches, NULL=全區)",
+        "target": "user_roles.branch_scope_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "role_permissions",
+    "label": "角色權限對照表",
+    "pk": "role_perm_id",
+    "fks": [
+      "roles",
+      "permissions"
+    ],
+    "columns": [
+      "role_perm_id (INT, PK, NOT NULL)",
+      "role_id (INT, FK -> roles, NOT NULL)",
+      "perm_id (INT, FK -> permissions, NOT NULL)"
+    ],
+    "rule": "異動角色權限矩陣須強制寫入 audit_logs 並刷新 JWT 權限快取。",
+    "mapping": [
+      {
+        "source": "role_perm_id (INT, PK, NOT NULL)",
+        "target": "role_permissions.role_perm_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "role_id (INT, FK -> roles, NOT NULL)",
+        "target": "role_permissions.role_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "perm_id (INT, FK -> permissions, NOT NULL)",
+        "target": "role_permissions.perm_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "biometric_security_logs",
+    "label": "藍勾勾辨識與異常通報",
+    "pk": "bio_log_id",
+    "fks": [
+      "users",
+      "staff",
+      "branches"
+    ],
+    "columns": [
+      "bio_log_id (BIGINT, PK, NOT NULL)",
+      "user_id (INT, FK -> users, NOT NULL)",
+      "staff_id (INT, FK -> staff)",
+      "branch_id (INT, FK -> branches, NOT NULL)",
+      "consecutive_failures (INT 0..3, NOT NULL)",
+      "verify_outcome (ENUM: pass/fail/locked_3x)",
+      "sms_dispatched_at / line_dispatched_at (TIMESTAMP)",
+      "supervisor_user_id (INT, FK -> users)"
+    ],
+    "rule": "第 3 次失敗同步鎖定帳號並透過非同步佇列呼叫 SMS 與 LINE Messaging API 通知主管。",
+    "mapping": [
+      {
+        "source": "bio_log_id (BIGINT, PK, NOT NULL)",
+        "target": "biometric_security_logs.bio_log_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "user_id (INT, FK -> users, NOT NULL)",
+        "target": "biometric_security_logs.user_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff)",
+        "target": "biometric_security_logs.staff_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches, NOT NULL)",
+        "target": "biometric_security_logs.branch_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "consecutive_failures (INT 0..3, NOT NULL)",
+        "target": "biometric_security_logs.consecutive_failures",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "verify_outcome (ENUM: pass/fail/locked_3x)",
+        "target": "biometric_security_logs.verify_outcome",
+        "type": "TEXT",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "sms_dispatched_at / line_dispatched_at (TIMESTAMP)",
+        "target": "biometric_security_logs.sms_dispatched_at",
+        "type": "TEXT",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "sms_dispatched_at / line_dispatched_at (TIMESTAMP)",
+        "target": "biometric_security_logs.line_dispatched_at",
+        "type": "TEXT",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "supervisor_user_id (INT, FK -> users)",
+        "target": "biometric_security_logs.supervisor_user_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "shifts",
+    "label": "排班與勞基法合規表",
+    "pk": "shift_id",
+    "fks": [
+      "staff",
+      "branches"
+    ],
+    "columns": [
+      "shift_id (INT, PK, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "branch_id (INT, FK -> branches, NOT NULL)",
+      "shift_start / shift_end (TIMESTAMP, NOT NULL)",
+      "scheduled_break_min (INT, DEFAULT 30)",
+      "rest_since_last_shift_hr (DECIMAL(4,1))",
+      "night_work_compliant (BOOLEAN, NOT NULL)",
+      "status (ENUM: scheduled/checked_in/completed/cancelled)"
+    ],
+    "rule": "換班間隔 < 11h（第34條）或夜間未備保護檢核（第49條）時禁止建立班表。",
+    "mapping": [
+      {
+        "source": "shift_id (INT, PK, NOT NULL)",
+        "target": "shifts.shift_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "shifts.staff_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches, NOT NULL)",
+        "target": "shifts.branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "shift_start / shift_end (TIMESTAMP, NOT NULL)",
+        "target": "shifts.shift_start",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "shift_start / shift_end (TIMESTAMP, NOT NULL)",
+        "target": "shifts.shift_end",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "scheduled_break_min (INT, DEFAULT 30)",
+        "target": "shifts.scheduled_break_min",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "rest_since_last_shift_hr (DECIMAL(4,1))",
+        "target": "shifts.rest_since_last_shift_hr",
+        "type": "REAL",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "night_work_compliant (BOOLEAN, NOT NULL)",
+        "target": "shifts.night_work_compliant",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: scheduled/checked_in/completed/cancelled)",
+        "target": "shifts.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "bookings",
+    "label": "預約主檔",
+    "pk": "booking_id",
+    "fks": [
+      "members",
+      "branches",
+      "rooms"
+    ],
+    "columns": [
+      "booking_id (INT, PK, NOT NULL)",
+      "member_id (INT, FK -> members, NOT NULL)",
+      "branch_id (INT, FK -> branches, NOT NULL)",
+      "room_id (INT, FK -> rooms, NOT NULL)",
+      "start_at / end_at (TIMESTAMP, NOT NULL)",
+      "idempotency_key (VARCHAR(64), UNIQUE, NOT NULL)",
+      "status (ENUM: pending/confirmed/in_progress/completed/cancelled)"
+    ],
+    "rule": "建立或修改預約時必須於 DB Transaction 內鎖定場地時段並檢查衝突。",
+    "mapping": [
+      {
+        "source": "booking_id (INT, PK, NOT NULL)",
+        "target": "bookings.booking_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "member_id (INT, FK -> members, NOT NULL)",
+        "target": "bookings.member_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches, NOT NULL)",
+        "target": "bookings.branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "room_id (INT, FK -> rooms, NOT NULL)",
+        "target": "bookings.room_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "start_at / end_at (TIMESTAMP, NOT NULL)",
+        "target": "bookings.start_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "start_at / end_at (TIMESTAMP, NOT NULL)",
+        "target": "bookings.end_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "idempotency_key (VARCHAR(64), UNIQUE, NOT NULL)",
+        "target": "bookings.idempotency_key",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: pending/confirmed/in_progress/completed/cancelled)",
+        "target": "bookings.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "booking_no": "TEXT UNIQUE",
+      "booking_kind": "TEXT",
+      "policy_id": "INTEGER REFERENCES deposit_policies(id)",
+      "version": "INTEGER NOT NULL DEFAULT 1"
+    }
+  },
+  {
+    "table": "booking_assignments",
+    "label": "輪值與多人派工表",
+    "pk": "assign_id",
+    "fks": [
+      "bookings",
+      "staff"
+    ],
+    "columns": [
+      "assign_id (INT, PK, NOT NULL)",
+      "booking_id (INT, FK -> bookings, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "rotation_queue_pos (INT)",
+      "staff_consent (BOOLEAN, NOT NULL)",
+      "override_reason (VARCHAR(200))"
+    ],
+    "rule": "完成服務後依規則移至輪值隊尾；任何人工插隊調整必須填寫原因並寫入稽核紀錄。",
+    "mapping": [
+      {
+        "source": "assign_id (INT, PK, NOT NULL)",
+        "target": "booking_assignments.assign_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "booking_id (INT, FK -> bookings, NOT NULL)",
+        "target": "booking_assignments.booking_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "booking_assignments.staff_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "rotation_queue_pos (INT)",
+        "target": "booking_assignments.rotation_queue_pos",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_consent (BOOLEAN, NOT NULL)",
+        "target": "booking_assignments.staff_consent",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "override_reason (VARCHAR(200))",
+        "target": "booking_assignments.override_reason",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "status": "TEXT NOT NULL DEFAULT 'requested'",
+      "requested_job": "TEXT REFERENCES job_catalog(code)"
+    }
+  },
+  {
+    "table": "service_records",
+    "label": "計節與實際服務紀錄",
+    "pk": "record_id",
+    "fks": [
+      "bookings",
+      "staff",
+      "members"
+    ],
+    "columns": [
+      "record_id (INT, PK, NOT NULL)",
+      "booking_id (INT, FK -> bookings, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "member_id (INT, FK -> members, NOT NULL)",
+      "unit_duration_min (INT: 15/30/45)",
+      "actual_start / actual_end (TIMESTAMP)",
+      "billed_units (INT, NOT NULL)",
+      "status (ENUM: active/paused/finished/disputed)"
+    ],
+    "rule": "服務結束時立即觸發計費結算至 order_items，並更新員工累計連續工時。",
+    "mapping": [
+      {
+        "source": "record_id (INT, PK, NOT NULL)",
+        "target": "service_records.record_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "booking_id (INT, FK -> bookings, NOT NULL)",
+        "target": "service_records.booking_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "service_records.staff_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "member_id (INT, FK -> members, NOT NULL)",
+        "target": "service_records.member_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "unit_duration_min (INT: 15/30/45)",
+        "target": "service_records.unit_duration_min",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "actual_start / actual_end (TIMESTAMP)",
+        "target": "service_records.actual_start",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "actual_start / actual_end (TIMESTAMP)",
+        "target": "service_records.actual_end",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "billed_units (INT, NOT NULL)",
+        "target": "service_records.billed_units",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: active/paused/finished/disputed)",
+        "target": "service_records.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "vip_escort_gps_logs",
+    "label": "VIP 出場 GPS 遙測紀錄",
+    "pk": "gps_log_id",
+    "fks": [
+      "service_records",
+      "staff"
+    ],
+    "columns": [
+      "gps_log_id (BIGINT, PK, NOT NULL)",
+      "record_id (INT, FK -> service_records, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "latitude / longitude (DECIMAL(9,6))",
+      "ping_interval_sec (INT, DEFAULT 180)",
+      "silence_elapsed_min (INT, DEFAULT 0)",
+      "alert_triggered_15m (BOOLEAN, DEFAULT FALSE)",
+      "recorded_at (TIMESTAMP, NOT NULL)"
+    ],
+    "rule": "依最小隱私原則僅於特殊出場任務期間啟用；逾 15 分鐘斷訊自動派發主管與安保緊急警報。",
+    "mapping": [
+      {
+        "source": "gps_log_id (BIGINT, PK, NOT NULL)",
+        "target": "vip_escort_gps_logs.gps_log_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "record_id (INT, FK -> service_records, NOT NULL)",
+        "target": "vip_escort_gps_logs.record_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "vip_escort_gps_logs.staff_id",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "latitude / longitude (DECIMAL(9,6))",
+        "target": "vip_escort_gps_logs.latitude",
+        "type": "REAL",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "latitude / longitude (DECIMAL(9,6))",
+        "target": "vip_escort_gps_logs.longitude",
+        "type": "REAL",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "ping_interval_sec (INT, DEFAULT 180)",
+        "target": "vip_escort_gps_logs.ping_interval_sec",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "silence_elapsed_min (INT, DEFAULT 0)",
+        "target": "vip_escort_gps_logs.silence_elapsed_min",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "alert_triggered_15m (BOOLEAN, DEFAULT FALSE)",
+        "target": "vip_escort_gps_logs.alert_triggered_15m",
+        "type": "INTEGER",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      },
+      {
+        "source": "recorded_at (TIMESTAMP, NOT NULL)",
+        "target": "vip_escort_gps_logs.recorded_at",
+        "type": "TEXT",
+        "decision": "歷史相容欄位；正式敏感資料功能預設停用"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "orders",
+    "label": "訂單主檔",
+    "pk": "order_id",
+    "fks": [
+      "members",
+      "branches"
+    ],
+    "columns": [
+      "order_id (INT, PK, NOT NULL)",
+      "order_no (VARCHAR(40), UNIQUE, NOT NULL)",
+      "member_id (INT, FK -> members, NOT NULL)",
+      "branch_id (INT, FK -> branches, NOT NULL)",
+      "channel_type (ENUM: physical_club/livestream_tip/ticket/commerce)",
+      "gross_amount (DECIMAL(12,2), NOT NULL)",
+      "idempotency_key (VARCHAR(64), UNIQUE)",
+      "status (ENUM: unpaid/paid/partial_refund/refunded)"
+    ],
+    "rule": "金額僅能由後端依據核定目錄與計節紀錄計算，嚴禁信任前端傳入金額。",
+    "mapping": [
+      {
+        "source": "order_id (INT, PK, NOT NULL)",
+        "target": "orders.order_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "order_no (VARCHAR(40), UNIQUE, NOT NULL)",
+        "target": "orders.order_no",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "member_id (INT, FK -> members, NOT NULL)",
+        "target": "orders.member_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches, NOT NULL)",
+        "target": "orders.branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "channel_type (ENUM: physical_club/livestream_tip/ticket/commerce)",
+        "target": "orders.channel_type",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "gross_amount (DECIMAL(12,2), NOT NULL)",
+        "target": "orders.gross_amount",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      },
+      {
+        "source": "idempotency_key (VARCHAR(64), UNIQUE)",
+        "target": "orders.idempotency_key",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "status (ENUM: unpaid/paid/partial_refund/refunded)",
+        "target": "orders.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "order_items",
+    "label": "訂單明細表",
+    "pk": "item_id",
+    "fks": [
+      "orders",
+      "service_records"
+    ],
+    "columns": [
+      "item_id (INT, PK, NOT NULL)",
+      "order_id (INT, FK -> orders, NOT NULL)",
+      "service_record_id (INT, FK -> service_records, NULL)",
+      "item_category (VARCHAR(40), NOT NULL)",
+      "quantity (INT, NOT NULL)",
+      "unit_price / subtotal (DECIMAL(12,2), NOT NULL)"
+    ],
+    "rule": "小費不得混入一般商品服務明細，須由 tips 表獨立列帳。",
+    "mapping": [
+      {
+        "source": "item_id (INT, PK, NOT NULL)",
+        "target": "order_items.item_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "order_id (INT, FK -> orders, NOT NULL)",
+        "target": "order_items.order_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "service_record_id (INT, FK -> service_records, NULL)",
+        "target": "order_items.service_record_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "item_category (VARCHAR(40), NOT NULL)",
+        "target": "order_items.item_category",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "quantity (INT, NOT NULL)",
+        "target": "order_items.quantity",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "unit_price / subtotal (DECIMAL(12,2), NOT NULL)",
+        "target": "order_items.unit_price",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      },
+      {
+        "source": "unit_price / subtotal (DECIMAL(12,2), NOT NULL)",
+        "target": "order_items.subtotal",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      }
+    ],
+    "new_fields": {}
+  },
+  {
+    "table": "payments",
+    "label": "付款與反向退款表",
+    "pk": "payment_id",
+    "fks": [
+      "orders"
+    ],
+    "columns": [
+      "payment_id (INT, PK, NOT NULL)",
+      "order_id (INT, FK -> orders, NOT NULL)",
+      "parent_payment_id (INT, FK -> payments, NULL)",
+      "gateway_tx_id (VARCHAR(80), UNIQUE, NOT NULL)",
+      "tx_type (ENUM: charge/refund/chargeback_reversal)",
+      "amount (DECIMAL(12,2), NOT NULL)",
+      "gateway_fee (DECIMAL(10,2), NOT NULL)",
+      "status (ENUM: pending/succeeded/failed)"
+    ],
+    "rule": "退款或爭議退刷一律新增負向交易紀錄並關聯 parent_payment_id，絕不刪除原付款紀錄。",
+    "mapping": [
+      {
+        "source": "payment_id (INT, PK, NOT NULL)",
+        "target": "payments.payment_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "order_id (INT, FK -> orders, NOT NULL)",
+        "target": "payments.order_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "parent_payment_id (INT, FK -> payments, NULL)",
+        "target": "payments.parent_payment_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "gateway_tx_id (VARCHAR(80), UNIQUE, NOT NULL)",
+        "target": "payments.gateway_tx_id",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "tx_type (ENUM: charge/refund/chargeback_reversal)",
+        "target": "payments.tx_type",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "amount (DECIMAL(12,2), NOT NULL)",
+        "target": "payments.amount",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      },
+      {
+        "source": "gateway_fee (DECIMAL(10,2), NOT NULL)",
+        "target": "payments.gateway_fee",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      },
+      {
+        "source": "status (ENUM: pending/succeeded/failed)",
+        "target": "payments.status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "method": "TEXT",
+      "currency": "TEXT NOT NULL DEFAULT 'TWD'",
+      "is_simulated": "INTEGER NOT NULL DEFAULT 1",
+      "created_at": "TEXT",
+      "idempotency_key": "TEXT UNIQUE"
+    }
+  },
+  {
+    "table": "tips",
+    "label": "自願小費獨立帳務表",
+    "pk": "tip_id",
+    "fks": [
+      "members",
+      "staff",
+      "orders",
+      "payments"
+    ],
+    "columns": [
+      "tip_id (INT, PK, NOT NULL)",
+      "member_id (INT, FK -> members, NOT NULL)",
+      "staff_id (INT, FK -> staff, NOT NULL)",
+      "payment_id (INT, FK -> payments, NOT NULL)",
+      "gross_tip (DECIMAL(10,2), NOT NULL)",
+      "gateway_fee (DECIMAL(10,2), NOT NULL)",
+      "settlement_status (ENUM: pending/settled)"
+    ],
+    "rule": "禁止將個人自願小費併入公司營業收入或股東分紅，亦不得使用未經核准之固定扣成比例。",
+    "mapping": [
+      {
+        "source": "tip_id (INT, PK, NOT NULL)",
+        "target": "tips.tip_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "member_id (INT, FK -> members, NOT NULL)",
+        "target": "tips.member_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "staff_id (INT, FK -> staff, NOT NULL)",
+        "target": "tips.staff_id",
+        "type": "INTEGER",
+        "decision": "保留但允許 NULL；未核准舊政策／公司直接支持不適用"
+      },
+      {
+        "source": "payment_id (INT, FK -> payments, NOT NULL)",
+        "target": "tips.payment_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "gross_tip (DECIMAL(10,2), NOT NULL)",
+        "target": "tips.gross_tip",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      },
+      {
+        "source": "gateway_fee (DECIMAL(10,2), NOT NULL)",
+        "target": "tips.gateway_fee",
+        "type": "INTEGER",
+        "decision": "同名欄位改用整數最小貨幣單位（分），不使用浮點；舊資料遷移需乘100後核對"
+      },
+      {
+        "source": "settlement_status (ENUM: pending/settled)",
+        "target": "tips.settlement_status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "order_id": "INTEGER REFERENCES orders(order_id)",
+      "recipient_kind": "TEXT",
+      "receipt_mode": "TEXT",
+      "company_minor": "INTEGER NOT NULL DEFAULT 0",
+      "employee_minor": "INTEGER NOT NULL DEFAULT 0",
+      "policy_id": "INTEGER REFERENCES tip_policies(id)"
+    }
+  },
+  {
+    "table": "revenue_settlement_splits",
+    "label": "四方拆帳、70/30分潤與5%準備金",
+    "pk": "split_id",
+    "fks": [
+      "orders",
+      "payments",
+      "branches"
+    ],
+    "columns": [
+      "split_id (BIGINT, PK, NOT NULL)",
+      "order_id (INT, FK -> orders, NOT NULL)",
+      "payment_id (INT, FK -> payments, NOT NULL)",
+      "split_model (ENUM: physical_4way/live_70_30_hybrid)",
+      "reserve_5pct_amount (DECIMAL(12,2), NOT NULL)",
+      "reserve_release_at (DATE, NOT NULL)",
+      "allocation_json (JSON, NOT NULL)",
+      "dispute_status (ENUM: holding/disputed/released)"
+    ],
+    "rule": "每筆淨額強制先扣 5% 進入準備金託管週期（預設 T+45），無爭議後方可批次解凍分潤。",
+    "mapping": [
+      {
+        "source": "split_id (BIGINT, PK, NOT NULL)",
+        "target": "revenue_settlement_splits.split_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "order_id (INT, FK -> orders, NOT NULL)",
+        "target": "revenue_settlement_splits.order_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "payment_id (INT, FK -> payments, NOT NULL)",
+        "target": "revenue_settlement_splits.payment_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "split_model (ENUM: physical_4way/live_70_30_hybrid)",
+        "target": "revenue_settlement_splits.split_model",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "reserve_5pct_amount (DECIMAL(12,2), NOT NULL)",
+        "target": "revenue_settlement_splits.reserve_5pct_amount",
+        "type": "INTEGER",
+        "decision": "保留但允許 NULL；未核准舊政策／公司直接支持不適用"
+      },
+      {
+        "source": "reserve_release_at (DATE, NOT NULL)",
+        "target": "revenue_settlement_splits.reserve_release_at",
+        "type": "TEXT",
+        "decision": "保留但允許 NULL；未核准舊政策／公司直接支持不適用"
+      },
+      {
+        "source": "allocation_json (JSON, NOT NULL)",
+        "target": "revenue_settlement_splits.allocation_json",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "dispute_status (ENUM: holding/disputed/released)",
+        "target": "revenue_settlement_splits.dispute_status",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "branch_id": "INTEGER REFERENCES branches(branch_id)"
+    }
+  },
+  {
+    "table": "audit_logs",
+    "label": "全系統不可變稽核軌跡",
+    "pk": "audit_id",
+    "fks": [
+      "users",
+      "branches"
+    ],
+    "columns": [
+      "audit_id (BIGINT, PK, NOT NULL)",
+      "actor_user_id (INT, FK -> users, NOT NULL)",
+      "branch_id (INT, FK -> branches)",
+      "action_code (VARCHAR(80), NOT NULL)",
+      "target_table / target_pk (VARCHAR(60))",
+      "diff_payload_json (JSON)",
+      "ip_address / device_fingerprint (VARCHAR(80))",
+      "created_at (TIMESTAMP, NOT NULL)"
+    ],
+    "rule": "僅支援寫入（INSERT），禁止 UPDATE 與 DELETE；定期備份並執行還原驗證。",
+    "mapping": [
+      {
+        "source": "audit_id (BIGINT, PK, NOT NULL)",
+        "target": "audit_logs.audit_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "actor_user_id (INT, FK -> users, NOT NULL)",
+        "target": "audit_logs.actor_user_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "branch_id (INT, FK -> branches)",
+        "target": "audit_logs.branch_id",
+        "type": "INTEGER",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "action_code (VARCHAR(80), NOT NULL)",
+        "target": "audit_logs.action_code",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "target_table / target_pk (VARCHAR(60))",
+        "target": "audit_logs.target_table",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "target_table / target_pk (VARCHAR(60))",
+        "target": "audit_logs.target_pk",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "diff_payload_json (JSON)",
+        "target": "audit_logs.diff_payload_json",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "ip_address / device_fingerprint (VARCHAR(80))",
+        "target": "audit_logs.ip_address",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "ip_address / device_fingerprint (VARCHAR(80))",
+        "target": "audit_logs.device_fingerprint",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      },
+      {
+        "source": "created_at (TIMESTAMP, NOT NULL)",
+        "target": "audit_logs.created_at",
+        "type": "TEXT",
+        "decision": "保留；以 SQLite 相容型別實作"
+      }
+    ],
+    "new_fields": {
+      "request_id": "TEXT"
+    }
+  }
+]

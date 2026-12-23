@@ -1,0 +1,242 @@
+[
+  {
+    "id": 1,
+    "label": "匯出雙軌對帳 CSV",
+    "handler": "exportFinancialCsv()"
+  },
+  {
+    "id": 2,
+    "label": "重設模擬資料",
+    "handler": "resetAllState(this)"
+  },
+  {
+    "id": 3,
+    "label": "01 會員端 Member App 預約 · 實名 · 打賞",
+    "handler": "switchPortal('member')"
+  },
+  {
+    "id": 4,
+    "label": "02 員工端 Staff App 18類兼任 · 勞基法 · GPS",
+    "handler": "switchPortal('staff')"
+  },
+  {
+    "id": 5,
+    "label": "03 管理端 Admin Portal 70/30 · 5%簽核 · 視訊解鎖",
+    "handler": "switchPortal('admin')"
+  },
+  {
+    "id": 6,
+    "label": "04 GitHub 一站式連動 init_github_repository.sh",
+    "handler": "switchPortal('github')"
+  },
+  {
+    "id": 7,
+    "label": "前往處理",
+    "handler": "jumpFromBanner()"
+  },
+  {
+    "id": 8,
+    "label": "關閉",
+    "handler": "dismissBanner()"
+  },
+  {
+    "id": 9,
+    "label": "2D 平面圖",
+    "handler": "setTwinMode('member', '2d')"
+  },
+  {
+    "id": 10,
+    "label": "3D 數位孿生",
+    "handler": "setTwinMode('member', '3d')"
+  },
+  {
+    "id": 11,
+    "label": "等角 3D",
+    "handler": "setCameraPreset('member', 'iso')"
+  },
+  {
+    "id": 12,
+    "label": "俯視視角",
+    "handler": "setCameraPreset('member', 'top')"
+  },
+  {
+    "id": 13,
+    "label": "VIP 區特寫",
+    "handler": "setCameraPreset('member', 'vip')"
+  },
+  {
+    "id": 14,
+    "label": "確認預約",
+    "handler": "submitMemberBooking()"
+  },
+  {
+    "id": 15,
+    "label": "流星雨 300 pts",
+    "handler": "sendLiveTip('流星雨', 300)"
+  },
+  {
+    "id": 16,
+    "label": "香檳塔 500 pts",
+    "handler": "sendLiveTip('香檳塔', 500)"
+  },
+  {
+    "id": 17,
+    "label": "金磚皇冠 1,200 pts",
+    "handler": "sendLiveTip('金磚皇冠', 1200)"
+  },
+  {
+    "id": 18,
+    "label": "黃金籌碼雨 2,000 pts",
+    "handler": "sendLiveTip('黃金籌碼雨', 2000)"
+  },
+  {
+    "id": 19,
+    "label": "+ 儲值 10,000 pts",
+    "handler": "topUpPoints(10000)"
+  },
+  {
+    "id": 20,
+    "label": "+ 儲值 3,000 pts",
+    "handler": "topUpPoints(3000)"
+  },
+  {
+    "id": 21,
+    "label": "模擬人臉快登成功",
+    "handler": "simulateMemberFaceSuccess()"
+  },
+  {
+    "id": 22,
+    "label": "模擬辨識失敗 (+1)",
+    "handler": "simulateMemberFaceFail()"
+  },
+  {
+    "id": 23,
+    "label": "切換打卡下工 / 重新上工",
+    "handler": "toggleStaffClock()"
+  },
+  {
+    "id": 24,
+    "label": "模擬工作 +15 分",
+    "handler": "advanceWorkMinutes(15)"
+  },
+  {
+    "id": 25,
+    "label": "模擬達 4H 強制警報",
+    "handler": "triggerLaborLimit()"
+  },
+  {
+    "id": 26,
+    "label": "進入 30 分強制休息",
+    "handler": "startMandatoryBreak()"
+  },
+  {
+    "id": 27,
+    "label": "重設新班次 (00:00)",
+    "handler": "resetLaborShift()"
+  },
+  {
+    "id": 28,
+    "label": "立即回報 GPS (重設 3:00)",
+    "handler": "pingEscortGps()"
+  },
+  {
+    "id": 29,
+    "label": "模擬逾時警報",
+    "handler": "simulateGpsTimeout()"
+  },
+  {
+    "id": 30,
+    "label": "2D 全場矩陣",
+    "handler": "setTwinMode('admin', '2d')"
+  },
+  {
+    "id": 31,
+    "label": "3D 數位孿生",
+    "handler": "setTwinMode('admin', '3d')"
+  },
+  {
+    "id": 32,
+    "label": "等角 3D",
+    "handler": "setCameraPreset('admin', 'iso')"
+  },
+  {
+    "id": 33,
+    "label": "俯視視角",
+    "handler": "setCameraPreset('admin', 'top')"
+  },
+  {
+    "id": 34,
+    "label": "VIP 區特寫",
+    "handler": "setCameraPreset('admin', 'vip')"
+  },
+  {
+    "id": 35,
+    "label": "模擬雙軌差異測試",
+    "handler": "toggleDualTrackMismatch()"
+  },
+  {
+    "id": 36,
+    "label": "+ 新增測試爭議單",
+    "handler": "addSampleDispute()"
+  },
+  {
+    "id": 37,
+    "label": "發送 SMS 驗證碼",
+    "handler": "sendSmsOtp()"
+  },
+  {
+    "id": 38,
+    "label": "推播 LINE 視訊連結",
+    "handler": "pushLineVideoLink()"
+  },
+  {
+    "id": 39,
+    "label": "核准解鎖並恢復藍勾勾",
+    "handler": "resolveBioIncident('approve')"
+  },
+  {
+    "id": 40,
+    "label": "維持鎖定並通報安管",
+    "handler": "resolveBioIncident('lock')"
+  },
+  {
+    "id": 41,
+    "label": "重設建議編制",
+    "handler": "resetRoleTargets()"
+  },
+  {
+    "id": 42,
+    "label": "匯出稽核 CSV",
+    "handler": "exportOpsAudit()"
+  },
+  {
+    "id": 43,
+    "label": "匯出完整 JSON 備份",
+    "handler": "exportLocalBackup()"
+  },
+  {
+    "id": 44,
+    "label": "清除稽核畫面",
+    "handler": "clearOpsAudit()"
+  },
+  {
+    "id": 45,
+    "label": "重設檢核",
+    "handler": "v23ResetChecklist()"
+  },
+  {
+    "id": 46,
+    "label": "匯出改善清單 CSV",
+    "handler": "v23ExportReview()"
+  },
+  {
+    "id": 47,
+    "label": "複製完整腳本",
+    "handler": "copyInitScript()"
+  },
+  {
+    "id": 48,
+    "label": "下載 .sh 檔案",
+    "handler": "downloadInitScript()"
+  }
+]
